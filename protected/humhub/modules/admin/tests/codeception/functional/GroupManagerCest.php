@@ -48,6 +48,33 @@ class GroupManagerCest
         $I->see('User not found!');
     }
 
+    public function testAdminGroupManagerApprovalMenuVisibility(FunctionalTester $I)
+    {
+        $I->amAdmin();
+        $admin = Yii::$app->user->getIdentity();
+        $group = Group::findOne(['name' => 'Moderators']);
+        \PHPUnit\Framework\Assert::assertTrue($group->addUser($admin, true));
+
+        $I->amOnRoute('/admin/user');
+        $I->see('Pending approvals', '.tab-menu');
+
+        User::updateAll(['status' => User::STATUS_ENABLED], ['status' => User::STATUS_NEED_APPROVAL]);
+
+        $I->amOnRoute('/admin/user');
+        $I->dontSee('Pending approvals', '.tab-menu');
+    }
+
+    public function testGroupManagerCanAccessEmptyApprovalMenu(FunctionalTester $I)
+    {
+        $I->amUser2();
+
+        User::updateAll(['status' => User::STATUS_ENABLED], ['status' => User::STATUS_NEED_APPROVAL]);
+
+        $I->amOnRoute('/admin/user');
+        $I->see('Pending user approvals');
+        $I->see('Pending approvals', '.tab-menu');
+    }
+
     public function testCanManageGroups(FunctionalTester $I)
     {
         $I->wantTo('ensure that the group manager can manage only groups(and subgroups) where he is a manager');
